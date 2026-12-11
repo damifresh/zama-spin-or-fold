@@ -17,7 +17,7 @@
 #   5. (Best effort) `npx hardhat verify` on Etherscan if a key is set.
 #
 # Auth: provide EITHER $PRIVATE_KEY (64-hex / 0x-prefixed) OR $MNEMONIC (12+ words).
-#   export PRIVATE_KEY="0xad8bc7…c37e"        # preferred, if you have the key
+#   export PRIVATE_KEY="0x<your-64-hex-chars>"        # preferred, if you have the key
 #   export MNEMONIC="your 12 words here"       # or the seed phrase
 # The deployer (account 0) must hold >= 0.01 Sepolia ETH.
 #
