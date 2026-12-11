@@ -1,0 +1,10 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "contract": "SpinAndFold",
+  "address": "0x3691BbC509B88352ee8A3EF34255E714690FA117",
+  "transactionHash": "0x9aab4f89565968cf9e60b9d15c6321c6115e115ea759d27f19adc0f16540de3c",
+  "deployerAddress": "0x6c68E4Ee279debF0370295716C732f69E1d25751",
+  "deployedAt": "2026-12-11T22:40:26Z",
+  "explorer": "https://sepolia.etherscan.io/address/0x3691BbC509B88352ee8A3EF34255E714690FA117"
+}

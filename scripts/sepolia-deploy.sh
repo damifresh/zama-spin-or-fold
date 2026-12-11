@@ -6,7 +6,7 @@
 #   export MNEMONIC="your 12-word Sepolia-funded wallet mnemonic"
 #   export SEPOLIA_RPC_URL="https://eth-sepolia.g.alchemy.com/v2/<key>"   # optional
 #   export ETHERSCAN_API_KEY="..."                                        # optional
-#   ./deploy/sepolia.sh
+#   ./scripts/sepolia-deploy.sh
 #
 # What it does (~5 min wall clock):
 #   1. Stores secrets in hardhat's vars store (`npx hardhat vars set`).
@@ -35,7 +35,7 @@ if [ -z "${PRIVATE_KEY:-}" ] && [ -z "${MNEMONIC:-}" ]; then
 fi
 SEPOLIA_RPC_URL="${SEPOLIA_RPC_URL:-https://ethereum-sepolia-rpc.publicnode.com}"
 
-# The script lives at deploy/sepolia.sh in the repo root; walk up to package.json.
+# The script lives at scripts/sepolia-deploy.sh in the repo root; walk up to package.json.
 here="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$here"
 while [ ! -f "$REPO_ROOT/package.json" ]; do
@@ -110,7 +110,7 @@ npx hardhat compile 2>&1 | tail -5
 # --- 3. deploy to Sepolia -------------------------------------------------------
 echo
 echo "=== Deploying SpinAndFold to Sepolia ==="
-DEPLOY_LOG="$REPO_ROOT/deploy/sepolia-deploy.log"
+DEPLOY_LOG="$REPO_ROOT/sepolia-deploy.log"   # NOT under deploy/ (hardhat-deploy scans that dir for scripts)
 npx hardhat deploy --network sepolia 2>&1 | tee "$DEPLOY_LOG"
 
 ARTIFACT="$REPO_ROOT/deployments/sepolia/11155111/SpinAndFold.json"
@@ -120,9 +120,16 @@ if [ -f "$ARTIFACT" ]; then
   ADDR="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["address"])' "$ARTIFACT" 2>/dev/null || true)"
   TX="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("transactionHash",""))' "$ARTIFACT" 2>/dev/null || true)"
 fi
-# Fallbacks: parse the deploy log.
-[ -n "$ADDR" ] || ADDR="$(grep -oE "0x[0-9a-fA-F]{40}" "$DEPLOY_LOG" | head -1 || true)"
-[ -n "$TX" ]   || TX="$(grep -oE "0x[0-9a-fA-F]{64}" "$DEPLOY_LOG" | head -1 || true)"
+# Fallbacks: parse the deploy log for the contract address + deploy tx hash.
+[ -z "$ADDR" ] && ADDR="$(grep -oE "deployed at 0x[0-9a-fA-F]{40}" "$DEPLOY_LOG" | head -1 | awk '{print $3}' || true)"
+[ -z "$TX" ]   && TX="$(grep -oE "tx: 0x[0-9a-fA-F]{64}" "$DEPLOY_LOG" | head -1 | awk '{print $2}' || true)"
+# Ground truth: the RPC deploy-tx receipt carries the authoritative contractAddress.
+if [ -n "$TX" ]; then
+  RPC_ADDR="$(curl -sS -m 15 -X POST "$SEPOLIA_RPC_URL" -H 'content-type: application/json' \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_getTransactionReceipt\",\"params\":[\"$TX\"]}" 2>/dev/null \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["result"]["contractAddress"])' 2>/dev/null || true)"
+  [ -n "$RPC_ADDR" ] && ADDR="$RPC_ADDR"   # receipt wins
+fi
 
 [ -n "$ADDR" ] || { echo "ERROR: could not find a Sepolia contract address. See $DEPLOY_LOG"; exit 1; }
 

@@ -117,7 +117,7 @@ One command (requires a funded Sepolia wallet):
 export MNEMONIC="your 12 words here"
 export SEPOLIA_RPC_URL="https://eth-sepolia.g.alchemy.com/v2/<key>"   # optional, defaults to rpc.sepolia.org
 export ETHERSCAN_API_KEY="..."                                        # optional, for auto-verify
-./deploy/sepolia.sh
+./scripts/sepolia-deploy.sh
 ```
 
 The script stores the secrets, compiles, deploys, captures the tx hash +
