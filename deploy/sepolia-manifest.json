@@ -6,5 +6,12 @@
   "transactionHash": "0x9aab4f89565968cf9e60b9d15c6321c6115e115ea759d27f19adc0f16540de3c",
   "deployerAddress": "0x6c68E4Ee279debF0370295716C732f69E1d25751",
   "deployedAt": "2026-12-11T22:40:26Z",
-  "explorer": "https://sepolia.etherscan.io/address/0x3691BbC509B88352ee8A3EF34255E714690FA117"
+  "explorer": "https://sepolia.etherscan.io/address/0x3691BbC509B88352ee8A3EF34255E714690FA117",
+  "liveRound": {
+    "commitTx": "0x010d6741dccea1ad2d219cfb4642666043ce9449b4bf7e1650c49d6d17e4d316",
+    "block": "0xbbf727",
+    "roundId": 1,
+    "sealed": true,
+    "forgeryRejection": "EmptyDecryptionProof"
+  }
 }
