@@ -12,7 +12,7 @@
 |---|---|
 | **Frontend** (local demo, full round) | <http://localhost:5173> |
 | **Local backend** (HTTP API + FHE engine host) | <http://127.0.0.1:8791> |
-| **Git repo** | https://github.com/TBD/zama-spin-or-fold |
+| **Git repo** | https://github.com/damifresh/zama-spin-or-fold |
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
 | **Local contract address** | `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat node @ :8545) |
 | **Sepolia Deployment** | `0x3691BbC509B88352ee8A3EF34255E714690FA117` — [Etherscan](https://sepolia.etherscan.io/address/0x3691BbC509B88352ee8A3EF34255E714690FA117) — deploy tx `0x9aab4f89565968cf9e60b9d15c6321c6115e115ea759d27f19adc0f16540de3c` |
@@ -89,7 +89,7 @@ entire point. A contract demo shows the plumbing; a game shows the
 From a clean checkout:
 
 ```bash
-git clone https://github.com/TBD/zama-spin-or-fold
+git clone https://github.com/damifresh/zama-spin-or-fold
 cd zama-spin-or-fold
 npx hardhat node                              # terminal 1
 npx hardhat deploy                            # terminal 2  → 0x5Fb…aa3
