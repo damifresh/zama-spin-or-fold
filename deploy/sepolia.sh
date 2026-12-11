@@ -16,11 +16,10 @@
 #      AND patches the "Sepolia Deployment" row in SUBMISSION.md.
 #   5. (Best effort) `npx hardhat verify` on Etherscan if a key is set.
 #
-# The user must have:
-#   - A Sepolia-funded wallet (>= 0.005 Sepolia ETH) whose mnemonic is passed
-#     as $MNEMONIC.
-#   - A Sepolia RPC URL (Alchemy/Infura/standard). Can be omitted — the
-#     script falls back to the public https://rpc.sepolia.org.
+# Auth: provide EITHER $PRIVATE_KEY (64-hex / 0x-prefixed) OR $MNEMONIC (12+ words).
+#   export PRIVATE_KEY="0xad8bc7…c37e"        # preferred, if you have the key
+#   export MNEMONIC="your 12 words here"       # or the seed phrase
+# The deployer (account 0) must hold >= 0.01 Sepolia ETH.
 #
 # Safe to re-run: hardhat-deploy detects existing Sepolia deploys and
 # reuses them (idempotent by name).
@@ -29,8 +28,12 @@
 set -euo pipefail
 
 # --- 0. sanity ----------------------------------------------------------------
-: "${MNEMONIC:?Set MNEMONIC to your 12-word Sepolia-funded wallet mnemonic first.}"
-SEPOLIA_RPC_URL="${SEPOLIA_RPC_URL:-https://rpc.sepolia.org}"
+# Accept either PRIVATE_KEY or MNEMONIC (not both empty).
+if [ -z "${PRIVATE_KEY:-}" ] && [ -z "${MNEMONIC:-}" ]; then
+  echo "ERROR: set PRIVATE_KEY (preferred) or MNEMONIC. See the header." >&2
+  exit 1
+fi
+SEPOLIA_RPC_URL="${SEPOLIA_RPC_URL:-https://ethereum-sepolia-rpc.publicnode.com}"
 
 # The script lives at deploy/sepolia.sh in the repo root; walk up to package.json.
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -49,7 +52,16 @@ echo
 
 # --- 1. store the secrets (hardhat vars) ---------------------------------------
 echo "=== Storing secrets in hardhat vars ==="
-npx hardhat vars set MNEMONIC "$MNEMONIC"
+if [ -n "${PRIVATE_KEY:-}" ]; then
+  npx hardhat vars set PRIVATE_KEY "$PRIVATE_KEY"
+  # Clear any stale mnemonic so the key is unambiguously the deployer.
+  npx hardhat vars unset MNEMONIC >/dev/null 2>&1 || true
+  echo "  using PRIVATE_KEY as deployer"
+else
+  npx hardhat vars set MNEMONIC "$MNEMONIC"
+  npx hardhat vars unset PRIVATE_KEY >/dev/null 2>&1 || true
+  echo "  using MNEMONIC as deployer"
+fi
 npx hardhat vars set SEPOLIA_RPC_URL "$SEPOLIA_RPC_URL"
 if [ -n "${ETHERSCAN_API_KEY:-}" ]; then
   npx hardhat vars set ETHERSCAN_API_KEY "$ETHERSCAN_API_KEY"
@@ -57,7 +69,40 @@ else
   echo "(no ETHERSCAN_API_KEY set; Etherscan verify will be skipped)"
 fi
 
-# --- 2. compile (idempotent) ----------------------------------------------------
+# --- 2. preflight: derive the deployer address + confirm Sepolia funding -------
+echo
+echo "=== Preflight: derive deployer address + check Sepolia ETH ==="
+node - <<'NODE'
+const { ethers } = require("ethers");
+const rn = process.env;
+let addr;
+try {
+  if (rn.PRIVATE_KEY) {
+    addr = new ethers.Wallet(rn.PRIVATE_KEY).address;
+  } else if (rn.MNEMONIC) {
+    const hd = ethers.HDNodeWallet.fromPhrase(rn.MNEMONIC.trim(), undefined, "m/44'/60'/0'/0/0");
+    addr = hd.address;
+  } else {
+    console.error("no credential in env"); process.exit(1);
+  }
+} catch (e) {
+  console.error("CREDENTIAL_INVALID:", e.message); process.exit(1);
+}
+(async () => {
+  const rpc = new ethers.JsonRpcProvider(rn.SEPOLIA_RPC_URL, 11155111);
+  const wei = await rpc.getBalance(addr);
+  console.log("DEPLOYER_ADDRESS " + addr);
+  console.log("SEPOLIA_BALANCE " + (Number(wei) / 1e18).toFixed(6) + " ETH");
+  if (Number(wei) < 5n * 10n ** 15n) {   // needs >= 0.005 Sepolia ETH
+    console.error("INSUFFICIENT_FUNDS: wallet holds < 0.005 Sepolia ETH. Fund it first " +
+      "(https://www.alchemy.com/faucets). Aborting before deploy.");
+    process.exit(2);
+  }
+  console.log("FUNDED: OK");
+})().catch(e => { console.error("RPC_ERROR:", e.message); process.exit(3); });
+NODE
+
+# --- 2b. compile (idempotent) ----------------------------------------------------
 echo
 echo "=== Compiling ==="
 npx hardhat compile 2>&1 | tail -5
@@ -81,6 +126,17 @@ fi
 
 [ -n "$ADDR" ] || { echo "ERROR: could not find a Sepolia contract address. See $DEPLOY_LOG"; exit 1; }
 
+# Re-derive the deployer address for the manifest (best effort).
+DEPLOYER_ADDR=""
+DEPLOYER_ADDR="$(node -e '
+const { ethers } = require("ethers");
+const rn = process.env;
+try {
+  if (rn.PRIVATE_KEY) console.log(new ethers.Wallet(rn.PRIVATE_KEY).address);
+  else if (rn.MNEMONIC) console.log(ethers.HDNodeWallet.fromPhrase(rn.MNEMONIC.trim(), undefined, "m/44'"'"'/60'"'"'/0'"'"'/0'"'"'/0").address);
+} catch (e) { console.log(""); }
+' 2>/dev/null || true)"
+
 echo
 echo "============================================================"
 echo " Deployed!"
@@ -97,6 +153,7 @@ cat > "$REPO_ROOT/deploy/sepolia-manifest.json" <<EOF
   "contract": "SpinAndFold",
   "address": "$ADDR",
   "transactionHash": "$TX",
+  "deployerAddress": "$DEPLOYER_ADDR",
   "deployedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "explorer": "https://sepolia.etherscan.io/address/$ADDR"
 }

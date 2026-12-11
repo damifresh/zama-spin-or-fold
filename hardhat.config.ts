@@ -19,6 +19,10 @@ import "./tasks/serve-ui";
 // (npx hardhat vars set MNEMONIC) to deploy with your own funded Sepolia account.
 const MNEMONIC: string = vars.get("MNEMONIC", "test test test test test test test test test test test junk");
 
+// Optional: deploy Sepolia with a raw private key instead of a mnemonic.
+// When set, account 0 (the named `deployer`) becomes that key's wallet.
+const PRIVATE_KEY: string = vars.get("PRIVATE_KEY", "");
+
 // On-chain RPC. Defaults to the public Alchemy Sepolia endpoint (rate-limited but
 // free). Set SEPOLIA_RPC_URL to your own Infura/Alchemy URL for heavier usage.
 const SEPOLIA_RPC_URL = vars.get("SEPOLIA_RPC_URL", "https://eth-sepolia.g.alchemy.com/v2/demo");
@@ -65,7 +69,9 @@ const config: HardhatUserConfig = {
       chainId: 31337,
     },
     sepolia: {
-      accounts: accounts(MNEMONIC, "m/44'/60'/0'/0/", 10),
+      // Deploy with EITHER a mnemonic (default) OR an explicit private key.
+      // Setting PRIVATE_KEY switches account 0 (the `deployer`) to that key.
+      accounts: PRIVATE_KEY ? [PRIVATE_KEY] : accounts(MNEMONIC, "m/44'/60'/0'/0/", 10),
       chainId: 11155111,
       // Zama KMS relayer endpoint required for in-browser fhevm encryption and
       // publicDecrypt on a public testnet. Sepolia is supported for dev; use the
