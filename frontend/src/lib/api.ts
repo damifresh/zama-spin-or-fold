@@ -6,7 +6,7 @@
  * (e.g. VITE_API_URL=http://localhost:9000 npm run dev).
  */
 
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8789";
+const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8791";
 
 export interface Health {
   ok: boolean;

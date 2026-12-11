@@ -2,7 +2,9 @@
 
 **Zama Developer Program — Mainnet Season 5 — Confidential Gaming**
 
-[Contract (Sepolia)](TBA) · [Frontend](TBA) · [Repro test suite](./test)
+[Contract (local demo)](<http://127.0.0.1:8545#address=0x5FbDB2315678afecb367f032d93F642f64180aa3>) ·
+[Frontend](<http://localhost:5173>) ·
+[Repro test suite](./test)
 
 ---
 
@@ -16,8 +18,9 @@ confidentiality changes what's possible on a public chain.
 **Chain layout:**
 
 - **Contracts** (`contracts/SpinAndFold.sol`) — single round state machine + KMS proof gate.
-- **Tests** (`test/SpinAndFold.ts`) — full round + replay/tamper rejection.
-- **Frontend** (`frontend/`) — Vite + React + ethers v6 + `@fhevm/hardhat-plugin` UI.
+- **Tests** (`test/SpinAndFold.ts`) — full round + replay/tamper rejection (5 suites).
+- **Frontend** (`frontend/`) — Vite + React + TypeScript; pure display layer.
+- **Backend** (`tasks/serve-ui.ts`) — local demo server that signs the FHE txs.
 - **Deploy** (`deploy/deploy.ts`) — `npx hardhat deploy --network sepolia`.
 
 ---
@@ -39,21 +42,24 @@ confidentiality changes what's possible on a public chain.
 ## Architecture
 
 ```
-Frontend              Contract (FHEVM)                 Zama KMS
-┌───────────┐         ┌────────────────────────┐        ┌────────────┐
-│ Wallet    │──────tx─>│ commitRound(choice,e8) │        │            │
-│ React UI  │          │  · c = FHE.fromExt()   │        │            │
-│           │<──────   │  · h = FHE.randE8(16)  │(2)     │            │
-│           │(seal)    │  · makePubliclyDecrypt │        │            │
-│           │          │  · emit RoundCommitted │──────▶│            │
-│           │          │  · sealed = true       │        │ publicDec  │
-│           │          │                        │◀──────│ rypt(proof) │
-│           │          │ revealRound(id,enc,proof)            │        │
-│           │          │  · checkSignatures ✓  │        │            │
-│           │          │  · emit RoundRevealed │(3)     │            │
-└───────────┘          └────────────────────────┘        └────────────┘
-   (1) commit encrypted — only (2) after the KMS signs, (3) the result is public.
+ Frontend (React)        Backend (tasks/serve-ui.ts)        Chain (FHEVM)
+ ┌──────────────────┐    ┌──────────────────────────────┐    ┌─────────────────────────────┐
+ │ CONNECT → /contract    │  reads c, addr, lastRound   │◀───│ getRound(id), isLocked()     │
+ │ HIT / FOLD → /commit  │─  fhevm.createEncryptedIn   ────▶│ commitRound(echoice, proof)   │
+ │                       │  put().add8(0|1).encrypt()       │  · c = FHE.fromExternal()     │
+ │ REVEAL → /reveal      │─  signs commitRound tx          │  · h = FHE.randEuint8(16)      │
+ │                       │  +  fhevm.publicDecrypt(cts)  ───▶│ revealRound(id, enc, proof)  │
+ │                       │  signs revealRound tx           │  · FHE.checkSignatures ✓       │
+ │ TAMPER → /tamper      │  signs forged-clear reveal     ───▶│  revert: KMSInvalidSigner   │
+ └──────────────────┘    └──────────────────────────────┘    └─────────────────────────────┘
 ```
+
+In the **production** Zama relayer deployment the same `createEncryptedInput`
+/ `fhevm.publicDecrypt` calls run *in the browser* against
+`https://relayer.testnet.zama.org`. The local demo just keeps a server-side
+signer so the whole thing works off a single `npx hardhat node` without a
+wallet-extension roundtrip. **The ciphertext shape, the tx shape, and the
+on-chain `FHE.checkSignatures` verification are identical.**
 
 ### Card model
 
@@ -62,24 +68,58 @@ Frontend              Contract (FHEVM)                 Zama KMS
 | 0           | Ace            | 1 *or* 11 (soft) |
 | 1..9        | 2..10          | 2..10     |
 | 10..13      | J / Q / K      | 10        |
-| 14          | Spare          | (invalid) |
-| 15          | Ace (second)   | 11        |
+| 14          | One (invalid)  | –         |
+| 15          | (unused)       | –         |
 
 A 21 = "natural" — instant win.
 
 ---
 
-## Deployment
+## Quick start (local — full round in ~3 min)
+
+```bash
+# 1. Boot the FHE test node + chain
+npx hardhat node                              # FHEVM engine @ :8545
+
+# 2. Deploy the contract
+npx hardhat deploy                            # → 0x5FbDB2315678afecb367f032d93F642f64180aa3
+
+# 3. Run the local demo backend
+PORT=8791 npx hardhat --network localhost task:serve-ui
+
+# 4. Run the UI
+cd frontend && npm install && npm run dev     # open http://localhost:5173
+```
+
+Three terminals, one node, one browser: play a full round. The UI's
+**TAMPER** button reproduces the anti-forgery path — submit a forged
+`abiEncodedClear` and the on-chain `FHE.checkSignatures` reverts.
+
+## Tests (5 suites, ~190 ms)
+
+```bash
+npx hardhat test
+```
+
+| Suite | What it covers |
+|---|---|
+| 1. **Commits via an encrypted choice and seals the round** | `commitRound` happy path; precludes a second commit while `locked`. |
+| 2. **Rejects a second commit while the round is sealed** | no double-spend; enforces "commit-once". |
+| 3. **Settles a full round** | `publicDecrypt` + `checkSignatures` + `revealRound` happy path. |
+| 4. **Rejects a proof that doesn't match the committed ciphertext (tampered clear values)** | `KMSInvalidSigner` on forged clear. |
+| 5. **Rejects a replayed reveal (idempotency guard)** | `notPublished(id)` modifier. |
+
+## Sepolia deploy (the official submission path)
 
 ```bash
 # 1. Fund a Sepolia wallet with testnet ETH (https://www.alchemy.com/faucets)
-npx hardhat vars set MNEMONIC "your 12 words"
+npx hardhat vars set MNEMONIC "your 12 words here"
 npx hardhat vars set SEPOLIA_RPC_URL "https://eth-sepolia.g.alchemy.com/v2/<key>"
 
 # 2. Compile + typechain
 npx hardhat compile
 
-# 3. Deploy + verify on Sepolia
+# 3. Deploy + verify
 npx hardhat deploy --network sepolia
 npx hardhat verify --network sepolia <DEPLOYED_ADDRESS>
 
@@ -89,65 +129,32 @@ npx hardhat --network sepolia task:play-round
 
 ---
 
-## Tests (do NOT run with `--network sepolia`)
-
-```bash
-# Local FHEVM mock (hardhat) — runs the full round + tamper/replay
-npx hardhat test
-```
-
-Five suites:
-
-1. **Commits via an encrypted choice and seals the round**
-2. **Rejects a second commit while the round is sealed**
-3. **Settles a full round** (commit → KMS `publicDecrypt` → `checkSignatures` → reveal)
-4. **Rejects a proof that doesn't match the committed ciphertext** (`KMSInvalidSigner`)
-5. **Rejects a replayed reveal** (idempotency guard)
-
----
-
-## FAQ
-
-**Q. Why not a multiplayer game?**
-A. Multiplayer FHE means *N²* encrypted state per round; the demo-grade
-user experience suffers. A 1-vs-House duel is intentionally single-threaded,
-runs in ~3 minutes, and demonstrates the *full* cryptographically meaningful
-surface: encrypted choice, CSPRNG, KMS-signed proof, on-chain verification.
-
-**Q. Where's the randomness?**
-A. `FHE.randEuint8(16)` — Zama's on-chain CSPRNG (per [docs](https://docs.zama.org/protocol/solidity-guides/smart-contract/operations/random)).
-Runs in a transaction; can't be `eth_call`ed.
-
-**Q. What if the player doesn't reveal?**
-A. The round stays sealed, the House's card is also sealed, and the player
-simply can't start a new round. No state leak.
-
-**Q. What's the privacy boundary?**
-A. Player's **choice** and the House's **card** are the two ciphertexts.
-Everything downstream (score, bust, win) is derived. The KMS proof keeps the
-*order* of the two from being manipulated (the [oracle](https://docs.zama.org/protocol/solidity-guides/smart-contract/oracle.md)
-tutorial's "crucial ordering constraint").
-
-**Q. Why did you spell it "Spin-or-Fold"?**
-A. HIT-or-FOLD. Cards, 21, blackjack odds. And yes, I know it's a spin on
-"hit-or-miss."
-
----
-
 ## Repo layout
 
 ```
 zama-s5/
-├── contracts/SpinAndFold.sol   # the game
-├── deploy/deploy.ts            # npx hardhat deploy
-├── test/SpinAndFold.ts         # hardhat mock tests (5 suites)
-├── frontend/                   # Vite + React + ethers v6
-└── hardhat.config.ts           # Alchemy Sepolia default (override SEPOLIA_RPC_URL)
+├── contracts/SpinAndFold.sol     # the game (FHE euint8 choice + house card)
+├── deploy/deploy.ts              # npx hardhat deploy
+├── test/SpinAndFold.ts           # 5 hardhat mock suites (all passing)
+├── tasks/
+│   ├── serve-ui.ts               # local demo backend (port 8791)
+│   ├── revealRound.ts            # CLI one-shot reveal (manual use)
+│   ├── spinAndFold.ts            # CLI play helper (task:play-round)
+│   └── accounts.ts               # list-funded hardhat accounts
+├── frontend/                     # Vite + React + TS display layer
+├── docs/
+│   ├── 3min-shot-list.md         # scene-by-scene video plan
+│   └── x-post.md                 # X post + link to round-replay URL
+├── SUBMISSION.md                 # the form-paste page
+└── hardhat.config.ts             # localhost + sepolia networks
 ```
 
 ## Built for Zama Developer Program Mainnet Season 5
 
 - **What:** Confidential gaming — one round, fully encrypted, KMS-verified.
-- **Built with:** `@fhevm/solidity@0.11.1`, `@fhevm/hardhat-plugin@0.4.2`, Hardhat 2.28.
+- **Built with:** `@fhevm/solidity@0.11.1`, `@fhevm/hardhat-plugin@0.4.2`,
+  Hardhat 2.28, Vite + React 18 + TypeScript.
 - **Proof-of-fairness:** 5 test suites + the `KMSInvalidSigner` revert path.
-- **Play:** `npx hardhat test` to watch one round from end to end.
+- **Play locally:** `npx hardhat test` (5 green suites) or
+  `npx hardhat node` + `npx hardhat deploy` +
+  `npx hardhat --network localhost task:serve-ui` + open `:5173`.
