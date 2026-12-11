@@ -111,19 +111,29 @@ npx hardhat test
 
 ## Sepolia deploy (the official submission path)
 
+One command (requires a funded Sepolia wallet):
+
 ```bash
-# 1. Fund a Sepolia wallet with testnet ETH (https://www.alchemy.com/faucets)
+export MNEMONIC="your 12 words here"
+export SEPOLIA_RPC_URL="https://eth-sepolia.g.alchemy.com/v2/<key>"   # optional, defaults to rpc.sepolia.org
+export ETHERSCAN_API_KEY="..."                                        # optional, for auto-verify
+./deploy/sepolia.sh
+```
+
+The script stores the secrets, compiles, deploys, captures the tx hash +
+contract address into `deploy/sepolia-manifest.json`, and auto-fills the
+"Sepolia Deployment" row in `SUBMISSION.md`. It is idempotent — re-running
+reuses the existing Sepolia deployment.
+
+Manual equivalent:
+
+```bash
 npx hardhat vars set MNEMONIC "your 12 words here"
 npx hardhat vars set SEPOLIA_RPC_URL "https://eth-sepolia.g.alchemy.com/v2/<key>"
-
-# 2. Compile + typechain
 npx hardhat compile
-
-# 3. Deploy + verify
 npx hardhat deploy --network sepolia
 npx hardhat verify --network sepolia <DEPLOYED_ADDRESS>
-
-# 4. (Optional) run a scripted round to exercise the full loop
+# Optional: exercise the full loop on-chain
 npx hardhat --network sepolia task:play-round
 ```
 

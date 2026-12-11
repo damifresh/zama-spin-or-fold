@@ -15,6 +15,7 @@
 | **Git repo** | https://github.com/TBD/zama-spin-or-fold |
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
 | **Local contract address** | `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat node @ :8545) |
+| **Sepolia Deployment** | _pending — run `./deploy/sepolia.sh` (auto-fills this row)_ |
 | **X post** | https://x.com/TBD/status/TBD |
 | **Video** | <https://youtube.com/shorts/TBD> (≤3:00, real-person voice) |
 
