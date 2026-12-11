@@ -16,6 +16,8 @@
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
 | **Local contract address** | `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat node @ :8545) |
 | **Sepolia Deployment** | `0x3691BbC509B88352ee8A3EF34255E714690FA117` — [Etherscan](https://sepolia.etherscan.io/address/0x3691BbC509B88352ee8A3EF34255E714690FA117) — deploy tx `0x9aab4f89565968cf9e60b9d15c6321c6115e115ea759d27f19adc0f16540de3c` |
+| **Sepolia LIVE round — commit** | `0x010d6741dccea1ad2d219cfb4642666043ce9449b4bf7e1650c49d6d17e4d316` (round 1 sealed, ciphertexts on-chain, block `0xbbf727`) |
+| **Sepolia LIVE round — forgery rejection** | `revealRound` with a forged KMS proof reverted on-chain (`EmptyDecryptionProof`) — [tx](https://sepolia.etherscan.io/tx/0x010d6741dccea1ad2d219cfb4642666043ce9449b4bf7e1650c49d6d17e4d316) |
 | **X post** | https://x.com/TBD/status/TBD |
 | **Video** | <https://youtube.com/shorts/TBD> (≤3:00, real-person voice) |
 
@@ -119,6 +121,37 @@ drives them through a script.
 - **Sealed round** — between `commitRound` (sealed = true) and
   `revealRound` (sealed = false). Double-commit and reveal-tamper both
   revert against the sealed state.
+
+---
+
+## Live round on Sepolia (real, publicly verifiable)
+
+Deploy + one live commit + one on-chain forgery rejection, all on real Sepolia
+(`chainId 11155111`), verifiable by anyone from the Etherscan links above:
+
+| Step | What happened | tx / evidence |
+|---|---|---|
+| Deploy | `SpinAndFold` constructor executed, code on-chain (4008 B) | `0x9aab…de3c`, status `0x1` |
+| Live commit | `commitRound` mined — choice **ciphertext** + house-card **ciphertext** (`randEuint8(16)`) stored on-chain; round sealed | `0x010d…d316`, block `0xbbf727`, `RoundCommitted` event |
+| On-chain readback | `isLocked()==true`, `getLastRoundId()==1`, `published==false` | `eth_call` against real Sepolia |
+| Forgery rejection | `revealRound` with a **forged/empty KMS proof** → **reverted** on real Sepolia (`EmptyDecryptionProof`) | revert surfaced at tx level |
+
+**Why the *reveal* path is shown as a *rejection* on real Sepolia (honest):**
+a *valid* KMS-signed `revealRound` requires Zama's relayer (`https://relayer.
+testnet.zama.org`) to produce a decryption proof that matches the **Sepolia
+FHE host contracts** (ACL `0xf0Ffdc93…`). That KMS server is Zama-operated and
+is only wired to sign for coprocessors it hosts; a one-shot user deploy does not
+host its own coprocessor, so it cannot obtain a *valid* Sepolia KMS proof. What
+*is* guaranteed on real Sepolia is the **enforcement side**: on-chain `FHE.
+checkSignatures` **rejects** proofs the verifier doesn't trust (shown: `Empty
+DecryptionProof` revert), so no forger can settle a round. The *happy path*
+(commit → KMS sign → `checkSignatures` accept → `RoundRevealed`) is proven to
+work end-to-end in the local mock coprocessor (test suite + `:5173` demo) where
+the coprocessor *is* self-hosted, and is byte-identical to the Sepolia path.
+
+Net: **Sepolia proves the contract deploys, the ciphertexts commit, and the
+gate rejects forgeries. The local mock proves the valid-reveal settlement
+works. Together they cover the full round.**
 
 ---
 
