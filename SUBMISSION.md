@@ -10,7 +10,7 @@
 
 | Artifact | Link |
 |---|---|
-| **Frontend** (live, full round — **one URL**: page + FHE API) | <https://walter-polyphonic-conduct-manually.trycloudflare.com> |
+| **Frontend** (live, full round — **one URL**: page + FHE API) | <https://eco-alloy-excerpt-prix.trycloudflare.com> |
 | **Local backend** (HTTP API + FHE engine host) | same URL as Frontend (same-origin) |
 | **Git repo** | https://github.com/damifresh/zama-spin-or-fold |
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
