@@ -6,7 +6,11 @@
  * (e.g. VITE_API_URL=http://localhost:9000 npm run dev).
  */
 
-const BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8791";
+// Relative by default so the page + API share one origin (same tunnel / host).
+// Override with VITE_API_URL for a separately-hosted backend (e.g. local dev
+// where the SPA runs on :5173 but the FHE backend is on :8791):
+//   VITE_API_URL=http://127.0.0.1:8791 npm run build
+const BASE = import.meta.env.VITE_API_URL ?? "";
 
 export interface Health {
   ok: boolean;

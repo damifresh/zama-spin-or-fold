@@ -371,6 +371,41 @@ task("task:serve-ui", "Spin-or-Fold web backend (FHEVM engine behind the UI)")
             }
           }
 
+          // ---- SPA static serving (same-origin: page + API share one tunnel) --
+          // frontend/dist is the prebuilt Vite app. Serving it from the SAME server
+          // as the JSON API means a single HTTPS URL (e.g. a cloudflare quick-tunnel)
+          // carries both the page and every FHE-backed call. The page uses a relative
+          // API base (VITE_API_URL unset), so browser fetches hit this same origin.
+          const SPA_DIST = path.resolve(__dirname, "..", "frontend", "dist");
+          if (req.method === "GET") {
+            let p = u.pathname === "/" ? "/index.html" : u.pathname;
+            let fp = path.normalize(path.join(SPA_DIST, p));
+            if (!fp.startsWith(SPA_DIST)) {
+              return json(res, 403, { error: "forbidden" });
+            }
+            if (!fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
+              // SPA fallback: any non-API GET → index.html
+              fp = path.join(SPA_DIST, "index.html");
+              if (!fs.existsSync(fp)) {
+                return json(res, 404, { error: "frontend not built — run: cd frontend && npm run build" });
+              }
+            }
+            const ext = path.extname(fp);
+            const mime: Record<string, string> = {
+              ".html": "text/html; charset=utf-8",
+              ".js": "text/javascript; charset=utf-8",
+              ".css": "text/css; charset=utf-8",
+              ".svg": "image/svg+xml",
+              ".png": "image/png",
+              ".ico": "image/x-icon",
+              ".json": "application/json",
+            };
+            const body = fs.readFileSync(fp);
+            res.writeHead(200, { "Content-Type": mime[ext] ?? "application/octet-stream" });
+            res.end(body);
+            return;
+          }
+
           json(res, 404, { error: `no route for ${req.method} ${u.pathname}` });
         } catch (e: any) {
           dbg(`server outer catch: ${e?.stack ?? String(e)}`);

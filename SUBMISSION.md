@@ -10,8 +10,8 @@
 
 | Artifact | Link |
 |---|---|
-| **Frontend** (local demo, full round) | <http://localhost:5173> |
-| **Local backend** (HTTP API + FHE engine host) | <http://127.0.0.1:8791> |
+| **Frontend** (live, full round — **one URL**: page + FHE API) | <https://walter-polyphonic-conduct-manually.trycloudflare.com> |
+| **Local backend** (HTTP API + FHE engine host) | same URL as Frontend (same-origin) |
 | **Git repo** | https://github.com/damifresh/zama-spin-or-fold |
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
 | **Local contract address** | `0x5FbDB2315678afecb367f032d93F642f64180aa3` (Hardhat node @ :8545) |
@@ -21,6 +21,13 @@
 | **X post** | https://x.com/TBD/status/TBD |
 | **Video** | <https://youtube.com/shorts/TBD> (≤3:00, real-person voice) |
 
+
+> **Note on the live URL:** the Frontend link above is a Cloudflare quick tunnel serving this
+> demo (page + FHE backend on one origin). It is *ephemeral* — it is live for the duration of this
+> submission session. The permanent, always-verifiable proofs are the **Sepolia contract + tx
+> hashes** above and the **public GitHub repo**; the live URL is a convenience so a judge can click
+> through and play a full round in real time. A local full round is reproduced with one command
+> (see `QUICKSTART.md`).
 ---
 
 ## What I built
