@@ -6,6 +6,16 @@
 
 ---
 
+## Team & roles
+
+| Member | Role | GitHub | X |
+|---|---|---|---|
+| **<your display name>** | Solo maker — design, Solidity (FHE contract), FHE frontend, deployment, docs, submission | [`damifresh`](https://github.com/damifresh) | [`@<handle>`](https://x.com/<handle>) |
+
+Built solo. One wallet deployed the Sepolia contract (`0x6c68E4Ee279debF0370295716C732f69E1d25751`) and funded the live commit round; all code, tests, docs, and the one-command bring-up live in the public repo.
+
+---
+
 ## Where to look
 
 | Artifact | Link |
