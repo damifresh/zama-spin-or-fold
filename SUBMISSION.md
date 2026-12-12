@@ -32,8 +32,8 @@ Built solo. One wallet deployed the Sepolia contract (`0x6c68E4Ee279debF03702957
 | **Video** | <https://youtube.com/shorts/TBD> (≤3:00, real-person voice) |
 
 
-> **Note on the live URL:** the Frontend link above is a **live demo** behind a Cloudflare quick tunnel
-> demo (page + FHE backend on one origin). It is *ephemeral* — it is live for the duration of this
+> **Note on the live URL:** the Frontend link above is a **live demo** behind a Cloudflare quick
+> tunnel (page + FHE backend on one origin). It is *ephemeral* — it is live for the duration of this
 > submission session. The permanent, always-verifiable proofs are the **Sepolia contract + tx
 > hashes** above and the **public GitHub repo**; the live URL is a convenience so a judge can click
 > through and play a full round in real time. A local full round is reproduced with one command
