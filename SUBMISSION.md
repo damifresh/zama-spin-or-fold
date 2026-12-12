@@ -10,7 +10,7 @@
 
 | Artifact | Link |
 |---|---|
-| **Frontend** (live, full round — **one URL**: page + FHE API) | <https://eco-alloy-excerpt-prix.trycloudflare.com> |
+| **Frontend** (live, full round — **one URL**: page + FHE API) | <https://ministers-analyzed-york-msgid.trycloudflare.com> |
 | **Local backend** (HTTP API + FHE engine host) | same URL as Frontend (same-origin) |
 | **Git repo** | https://github.com/damifresh/zama-spin-or-fold |
 | **Local demo — full round** | commit `0x92bed94e463c38910c8fb65afdc73908300db4adf82e61187459e255e45db3c5` → reveal `0x0ce9fe564ec0e3c522b2d91d5d4a4dc1231c57c2d90f20ee6a48a7aff297efba` (HIT → House "3" (3 pts)) |
@@ -22,7 +22,7 @@
 | **Video** | <https://youtube.com/shorts/TBD> (≤3:00, real-person voice) |
 
 
-> **Note on the live URL:** the Frontend link above is a Cloudflare quick tunnel serving this
+> **Note on the live URL:** the Frontend link above is a **live demo** behind a Cloudflare quick tunnel
 > demo (page + FHE backend on one origin). It is *ephemeral* — it is live for the duration of this
 > submission session. The permanent, always-verifiable proofs are the **Sepolia contract + tx
 > hashes** above and the **public GitHub repo**; the live URL is a convenience so a judge can click
@@ -178,3 +178,9 @@ works. Together they cover the full round.**
 - **The KMS is Zama-operated.** For a production deployment you'd read the
   relayer-sdk for the exact KMS/KMS-proof shape the on-chain contract
   expects; the contract is already wired to `FHE.checkSignatures`.
+
+> **To bring the live demo back up** (if it has gone down), one command from the repo root:
+>
+```
+> ./bin/spin-or-fold-up.sh   # starts FHE node :8545 + backend/SPA :8791 + a fresh quick tunnel, prints the URL
+```
